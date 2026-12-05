@@ -5,6 +5,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Coerce;
+
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -169,14 +171,21 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         }
     }
 
+    @Unique private boolean superScrolled = false;
+    @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;mouseScrolled(DDDD)Z"))
+    private boolean superMouseScrolledWrap(@Coerce Object instance, double x, double y, double scrollX, double scrollY, Operation<Boolean> original) {
+        superScrolled = original.call(instance, x, y, scrollX, scrollY);
+        return superScrolled;
+    }
+
     @WrapMethod(method = "mouseScrolled")
     private boolean mouseScrolledWrap(double x, double y, double scrollX, double scrollY, Operation<Boolean> operation) {
         //SmoothSc.print(scrollY);
         var prevScroll = scrollOffs;
         var ret = operation.call(x, y, scrollX, scrollY);
         
-        // if unscrollable
-        if (!ret) {
+        // if unscrollable or item (ex. bundle) scrolled
+        if (!ret || superScrolled) {
             return ret;
         }
 
