@@ -10,16 +10,15 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
-import net.minecraft.util.Mth;
 import io.github.smajloslovakian.smoothscroll.Globals;
 import io.github.smajloslovakian.smoothscroll.SmoothSc;
 import io.github.smajloslovakian.smoothscroll.cfg.SmScCfg;
@@ -42,7 +41,7 @@ public abstract class EditBoxMixin extends AbstractWidget {
         if (!isHovered()) {
             return false;
         }
-        targetScrollPos = (float) Mth.clamp(targetScrollPos - (verticalAmount - horizontalAmount) * SmScCfg.textAmount, 0, font.width(value));
+        targetScrollPos = (float) Math.clamp(targetScrollPos - (verticalAmount - horizontalAmount) * SmScCfg.textAmount, 0, font.width(value));
 
         if (Globals.touchpadScrolledY) {
             smoothScrollPos = targetScrollPos;
@@ -51,7 +50,7 @@ public abstract class EditBoxMixin extends AbstractWidget {
     }
 
     @WrapMethod(method = "extractWidgetRenderState")
-    private void renderWidgetWrap(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float deltaTicks, Operation<Void> operation) {
+    private void renderWidgetWrap(GuiGraphicsExtractor graphics, Operation<Void> operation) {
         smoothScrollPos = (smoothScrollPos - targetScrollPos) * (float) Math.pow(SmScCfg.textSmoothness, SmoothSc.getLastFrameDuration()) + targetScrollPos;
 
         displayPos = font.plainSubstrByWidth(value, Math.round(smoothScrollPos)).length();
@@ -59,18 +58,18 @@ public abstract class EditBoxMixin extends AbstractWidget {
         graphics.enableScissor(textX, textY - 10, textX + getInnerWidth(), textY + 10);
         graphics.pose().pushMatrix();
         graphics.pose().translate(getDrawOffset(), 0);
-        operation.call(graphics, mouseX, mouseY, deltaTicks);
+        operation.call(graphics);
         graphics.pose().popMatrix();
         if (SmScCfg.enableMaskDebug)
             graphics.fill(-100, -100, graphics.guiWidth(), graphics.guiHeight(), ARGB.color(50, 0, 255, 255));
         graphics.disableScissor();
     }
 
-    @WrapOperation(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
-    private void drawBackground(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier location, int x, int y, int width, int height, Operation<Void> operation) {
+    @WrapOperation(method = "extractWidgetRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
+    private void drawBackground(GuiGraphicsExtractor graphics, GuiPipeline guiPipeline, Identifier location, int x, int y, int width, int height, Operation<Void> operation) {
         graphics.pose().popMatrix(); // TODO somehow remove this code duplication
         graphics.disableScissor();
-        operation.call(graphics, renderPipeline, location, x, y, width, height);
+        operation.call(graphics, guiPipeline, location, x, y, width, height);
         graphics.enableScissor(textX, textY - 10, textX + getInnerWidth(), textY + 10);
         graphics.pose().pushMatrix();
         graphics.pose().translate(getDrawOffset(), 0);

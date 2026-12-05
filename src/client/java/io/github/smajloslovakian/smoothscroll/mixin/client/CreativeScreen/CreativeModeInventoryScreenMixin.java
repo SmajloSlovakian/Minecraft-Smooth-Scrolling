@@ -11,10 +11,10 @@ import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
@@ -45,8 +45,8 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     @Shadow static CreativeModeTab selectedTab;
     @Shadow private static @Final SimpleContainer CONTAINER;
 
-    @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
-    private void drawBackgroundWrap(GuiGraphicsExtractor graphics, RenderPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> operation, @Local(name = "mouseY") int mouseY, @Local(name = "mouseX") int mouseX) {
+    @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
+    private void drawBackgroundWrap(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> operation/*TODO, @Local(name = "mouseY") int mouseY, @Local(name = "mouseX") int mouseX*/) {
         var ix = x + 8;
         var iy = y + 17;
         var iu = u + 8;
@@ -83,10 +83,10 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         float rowCount = calculateRowCount();
         if (rowCount != 0) {
-            if (mouseY - y > 60 && smoothScrollOffs != 0) {
+            /*TODO if (mouseY - y > 60 && smoothScrollOffs != 0) {
                 rowOffset = 1;
             }
-            else {
+            else*/ {
                 rowOffset = 0;
             }
             rowCount = rowOffset / rowCount;
@@ -101,7 +101,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         // ixiy 150, 80
         // ixxiyy 311, 169
 
-        mouseInBounds = mouseX >= ix && mouseX < ix + iwidth && mouseY >= iy && mouseY < iy + iheight;
+        //TODO mouseInBounds = mouseX >= ix && mouseX < ix + iwidth && mouseY >= iy && mouseY < iy + iheight;
 
         var yOffset = -(scrollOffsToPixels(smoothScrollOffs) % (slotSize * 5));
 
@@ -153,23 +153,23 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     @Unique private int scrollItemCount = 45;
     @Unique private int itemCounter = scrollItemCount;
     @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics, int mouseX, int mouseY) {
+    protected void extractSlots(GuiGraphicsExtractor graphics) {
         if (selectedTab.canScroll()) {
             itemCounter = 0;
             enMask(graphics);
         }
-        super.extractSlots(graphics, mouseX, mouseY);
+        super.extractSlots(graphics);
     }
 
-    @Override
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot, int mouseX, int mouseY) {
-        super.extractSlot(graphics, slot, mouseX, mouseY);
+    /*@Override TODO
+    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot) {
+        super.extractSlot(graphics, slot);
 
         itemCounter++;
         if (itemCounter == scrollItemCount) {
             deMask(graphics);
         }
-    }
+    }/* */
 
     @Unique private boolean superScrolled = false;
     @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;mouseScrolled(DDDD)Z"))
@@ -200,11 +200,11 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         return ret;
     }
-    @Override
+    /*@Override TODO
     public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
         var offset = mouseInBounds ? - Math.round(getDrawOffset()) : 0;
         super.extractContents(graphics, mouseX, mouseY + offset, a);
-    }
+    }/* */
     @WrapMethod(method = "mouseClicked")
     public boolean mouseClickedWrap(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> operation) {
         var offset = mouseInBounds ? - Math.round(getDrawOffset()) : 0;

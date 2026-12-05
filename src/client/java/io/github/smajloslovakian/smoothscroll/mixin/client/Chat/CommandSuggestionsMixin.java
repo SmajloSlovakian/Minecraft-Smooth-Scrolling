@@ -10,7 +10,7 @@ import net.minecraft.client.gui.components.CommandSuggestions;
 
 @Mixin(CommandSuggestions.class)
 public class CommandSuggestionsMixin {
-    @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D"))
+    @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(DDD)D"))
     private double unclampScroll(double value, double min, double max, Operation<Double> operation) {
         return value; //TODO test on windows for bugs caused by unclamping this
     }

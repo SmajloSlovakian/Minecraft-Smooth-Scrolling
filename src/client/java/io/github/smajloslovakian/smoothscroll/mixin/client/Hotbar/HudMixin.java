@@ -3,9 +3,9 @@ package io.github.smajloslovakian.smoothscroll.mixin.client.Hotbar;
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.Hud;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.ARGB;
@@ -39,7 +39,7 @@ public class HudMixin implements HudDuck {
 	@Unique private int rollover = 0;
 
 	@WrapMethod(method = "extractItemHotbar")
-	private void extractHotbarWrap(GuiGraphicsExtractor graphics, DeltaTracker deltaTracker, Operation<Void> operation) {
+	private void extractHotbarWrap(GuiGraphicsExtractor graphics, Operation<Void> operation) {
 		Inventory inv = SmoothSc.mc.player.getInventory();
 
 		rolloverSpace = SmScCfg.staticSelector ? 1 : 4;
@@ -54,11 +54,11 @@ public class HudMixin implements HudDuck {
 			rollover += 1;
 		}
 
-		operation.call(graphics, deltaTracker);
+		operation.call(graphics);
 	}
 
-	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 1))
-	private void moveSelector(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier location, int x, int y, int width, int height, Operation<Void> operation) {
+	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 1))
+	private void moveSelector(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier location, int x, int y, int width, int height, Operation<Void> operation) {
 		Inventory inv = SmoothSc.mc.player.getInventory();
 		var hotbarStart = x - inv.getSelectedSlot() * slotWidth;
 
@@ -108,14 +108,14 @@ public class HudMixin implements HudDuck {
 		masked = true;
 	}
 
-	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lcom/mojang/renderpearl/api/pipeline/RenderPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
-	private void moveHotbar(GuiGraphicsExtractor graphics, RenderPipeline pipeline, Identifier location, int x, int y, int width, int height, Operation<Void> operation) {
+	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blitSprite(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIII)V", ordinal = 0))
+	private void moveHotbar(GuiGraphicsExtractor graphics, GuiPipeline pipeline, Identifier location, int x, int y, int width, int height, Operation<Void> operation) {
 		moveWholeHotbar(graphics, () -> operation.call(graphics, pipeline, location, x, y, width, height));
 	}
 
-	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/client/DeltaTracker;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V", ordinal = 0))
-	private void moveItems(Hud hud, GuiGraphicsExtractor graphics, int x, int y, DeltaTracker deltaTracker, Player player, ItemStack itemStack, int seed, Operation<Void> operation) {
-		moveWholeHotbar(graphics, () -> operation.call(hud, graphics, x, y, deltaTracker, player, itemStack, seed));
+	@WrapOperation(method = "extractItemHotbar", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Hud;extractSlot(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IILnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/item/ItemStack;I)V", ordinal = 0))
+	private void moveItems(Hud hud, GuiGraphicsExtractor graphics, int x, int y, Player player, ItemStack itemStack, int seed, Operation<Void> operation) {
+		moveWholeHotbar(graphics, () -> operation.call(hud, graphics, x, y, player, itemStack, seed));
 	}
 
 	@Unique

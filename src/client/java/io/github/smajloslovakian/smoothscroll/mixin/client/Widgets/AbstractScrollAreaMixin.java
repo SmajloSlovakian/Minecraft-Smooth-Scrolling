@@ -33,7 +33,7 @@ public abstract class AbstractScrollAreaMixin extends AbstractWidget {
     }
 
     @Inject(method = "extractScrollbar", at = @At("HEAD"))
-    private void updateScroll(GuiGraphicsExtractor dc, int mx, int my, CallbackInfo ci) {
+    private void updateScroll(GuiGraphicsExtractor dc, CallbackInfo ci) {
         if (SmScCfg.entryListSmoothness == 0) return;
 
         //SmoothSc.printt(smoothScrollPos, targetScrollPos, scrollAmount);

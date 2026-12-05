@@ -13,7 +13,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 
 @Mixin(ChatScreen.class)
 public class ChatScreenMixin {
-    @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/util/Mth;clamp(DDD)D"))
+    @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Ljava/lang/Math;clamp(DDD)D"))
     private double unclampScroll(double value, double min, double max, Operation<Double> operation) {
         return value; //TODO test windows for bugs caused by unclamping this
     }

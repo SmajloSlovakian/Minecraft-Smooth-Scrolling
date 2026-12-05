@@ -11,7 +11,7 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 
 @Mixin(AbstractContainerScreen.class)
 public class AbstractContainerScreenMixin {
-
+/*
     @WrapMethod(method = "extractSlotHighlightBack")
     private void extractSlotHighlightBackWrap(GuiGraphicsExtractor graphics, Operation<Void> operation) {
         if (this instanceof CreativeModeInventoryScreenDuck a && a.isMouseInbounds() && a.isSelectedTabScrollable()) {
@@ -32,5 +32,5 @@ public class AbstractContainerScreenMixin {
         } else {
             operation.call(graphics);
         }
-    }
+    }*/
 }
