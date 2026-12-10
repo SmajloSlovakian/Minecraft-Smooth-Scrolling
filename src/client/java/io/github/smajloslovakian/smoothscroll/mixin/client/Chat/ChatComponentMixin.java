@@ -38,7 +38,7 @@ import io.github.smajloslovakian.smoothscroll.duck.ChatComponentDuck;
 @Mixin(value = ChatComponent.class, priority = 1001)
 public class ChatComponentMixin implements ChatComponentDuck {
 
-    private final String renderMethodSignature = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V";
+    private static final String renderMethodSignature = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V";
 
     @Shadow private int chatScrollbarPos;
     @Final @Shadow private List<GuiMessage.Line> trimmedMessages;
