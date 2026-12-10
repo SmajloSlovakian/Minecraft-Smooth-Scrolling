@@ -18,7 +18,7 @@ public class ChatScreenMixin {
         return value; //TODO test windows for bugs caused by unclamping this
     }
     @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;scrollChat(I)V"))
-    private void mouseScrolledWrap(ChatComponent chatComponent, int dir, Operation<Boolean> operation, @Local(name = "scrollY") double scrollY) {
+    private void mouseScrolledWrap(ChatComponent chatComponent, int dir, Operation<Void> operation, @Local(name = "scrollY") double scrollY) {
         ((ChatComponentDuck)chatComponent).floatyScroll(scrollY);
     }
 }
