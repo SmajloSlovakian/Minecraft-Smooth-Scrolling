@@ -150,15 +150,19 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         graphics.disableScissor();
     }
 
-    @Unique private int scrollItemCount = 45;
-    @Unique private int itemCounter = scrollItemCount;
     @Override
     protected void extractSlots(GuiGraphicsExtractor graphics) {
-        if (selectedTab.canScroll()) {
-            itemCounter = 0;
-            enMask(graphics);
+        if (!selectedTab.canScroll()) {
+            super.extractSlots(graphics);
+            return;
         }
-        super.extractSlots(graphics);
+
+        enMask(graphics);
+        try {
+            super.extractSlots(graphics);
+        } finally {
+            deMask(graphics);
+        }
     }
 
     /*@Override TODO
