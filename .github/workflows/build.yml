@@ -4,7 +4,7 @@
 # against bad commits.
 
 name: build
-on: [pull_request, push, workflow_dispatch]
+on: [pull_request, push]
 
 jobs:
   build:
@@ -19,7 +19,6 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
-          cache: 'gradle'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
       - name: build
