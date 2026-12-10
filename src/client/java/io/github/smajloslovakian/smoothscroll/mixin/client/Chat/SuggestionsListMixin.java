@@ -39,8 +39,7 @@ public class SuggestionsListMixin {
     @Unique private boolean translated = false;
 
     @WrapMethod(method = "extractRenderState")
-    private void extractRenderStateWrap(GuiGraphicsExtractor graphics, int mouseX, int mouseY, Operation<Void> operation) {
-
+    private void extractRenderStateWrap(GuiGraphicsExtractor graphics, Operation<Void> operation) {
         smoothScrollPos = (smoothScrollPos - targetScrollPos) * (float) Math.pow(SmScCfg.suggestionWindowSmoothness, SmoothSc.getLastFrameDuration()) + targetScrollPos;
 
         // snap on less than half a pixel difference
@@ -49,23 +48,29 @@ public class SuggestionsListMixin {
 
         offset = (int) Math.floor(smoothScrollPos);
 
-        operation.call(graphics, rect.contains(mouseX, mouseY) ? mouseX : -1, (int) Math.floor(mouseY - getDrawOffset()));
-        
+        operation.call(graphics);
         tryUntranslate(graphics);
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;", ordinal = 0))
-    private void translate(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    private void translate(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (translated) return;
         graphics.enableScissor(0, rect.getY(), graphics.guiWidth(), rect.getY() + rect.getHeight());
         graphics.pose().pushMatrix();
         graphics.pose().translate(0, getDrawOffset());
         translated = true;
     }
+
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;mouseY()I"))
+    private int adjustMouseYForTranslatedRows(GuiGraphicsExtractor graphics, Operation<Integer> operation) {
+        int mouseY = operation.call(graphics);
+        return translated ? (int) Math.floor(mouseY - getDrawOffset()) : mouseY;
+    }
+
     @ModifyVariable(method = "extractRenderState", at = @At(value = "STORE"), ordinal = 0)
-    private Message unTranslate(Message a, @Local GuiGraphicsExtractor graphics) {
+    private Message unTranslate(Message message, @Local GuiGraphicsExtractor graphics) {
         tryUntranslate(graphics);
-        return a;
+        return message;
     }
 
     private void tryUntranslate(GuiGraphicsExtractor graphics) {
@@ -78,61 +83,47 @@ public class SuggestionsListMixin {
         translated = false;
     }
 
-
     @WrapMethod(method = "mouseScrolled")
     private boolean mouseScrolledWrap(double scroll, Operation<Boolean> operation) {
         if (SmScCfg.suggestionWindowAmount == 0) return operation.call(scroll);
 
         var indexBefore = offset;
-
-        var newTarget = targetScrollPos - scroll * (SmScCfg.suggestionWindowAmount != 0 ? SmScCfg.suggestionWindowAmount / lineHeight : 1);
+        var newTarget = targetScrollPos - scroll * (SmScCfg.suggestionWindowAmount / lineHeight);
         offset = (int) Math.ceil(newTarget);
 
-
-        // we'll only use the clamp from the call and also the return value
+        // Use vanilla's clamp and return value.
         var ret = operation.call(0d);
-
         if (!ret) {
             offset = indexBefore;
-            return ret;
+            return false;
         }
 
-        if (newTarget > offset) {
-            newTarget = offset;
-        }
-        if (newTarget < 0) {
-            newTarget = 0;
-        }
-
+        if (newTarget > offset) newTarget = offset;
+        if (newTarget < 0) newTarget = 0;
         targetScrollPos = (float) newTarget;
 
         if (Globals.touchpadScrolledY) {
             smoothScrollPos = targetScrollPos;
         }
-
-        return ret;
+        return true;
     }
 
-    //this shouldn't touch the scroll amount, it is called when scrolling by keyboard-selecting
+    // Keyboard selection should move the target immediately, not animate the list offset separately.
     @WrapMethod(method = "cycle")
-    private void cycleWrap(int off, Operation<Void> operation) {
-
+    private void cycleWrap(int direction, Operation<Void> operation) {
         var indexBefore = offset;
         offset = (int) Math.floor(targetScrollPos);
-
-        operation.call(off);
-        
+        operation.call(direction);
         targetScrollPos = offset;
         offset = indexBefore;
     }
 
     @WrapMethod(method = "mouseClicked")
     public boolean mouseClickedWrap(int x, int y, Operation<Boolean> operation) {
-        if (!rect.contains(x, y)) {
-            return false;
-        }
+        if (!rect.contains(x, y)) return false;
         return operation.call(x, y - Math.round(getDrawOffset()));
     }
+
     @Redirect(method = "mouseClicked", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Rect2i;contains(II)Z"))
     public boolean mouseClickedRedirectCondition(Rect2i rect, int x, int y) {
         return true;
@@ -144,12 +135,8 @@ public class SuggestionsListMixin {
         return limit + 1;
     }
 
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Rect2i;contains(II)Z"))
-    public boolean requestCursorRectCondition(Rect2i rect, int x, int y, Operation<Boolean> operation) {
-        return operation.call(rect, x, (int) Math.floor(y + getDrawOffset()));
-    }
-
     boolean align_pixels = true;
+
     @Unique
     private float getDrawOffset() {
         var ret = (offset - smoothScrollPos) * lineHeight;
