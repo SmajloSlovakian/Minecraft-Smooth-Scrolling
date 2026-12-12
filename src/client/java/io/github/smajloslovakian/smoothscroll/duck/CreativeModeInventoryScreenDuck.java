@@ -7,4 +7,5 @@ public interface CreativeModeInventoryScreenDuck {
     void deMask(GuiGraphicsExtractor graphics);
     boolean isSelectedTabScrollable();
     boolean isMouseInbounds();
+    float getDrawOffset();
 }

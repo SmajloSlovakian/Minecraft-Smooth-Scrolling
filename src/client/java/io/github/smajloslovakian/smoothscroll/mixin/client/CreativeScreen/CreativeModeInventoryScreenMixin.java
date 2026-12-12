@@ -21,6 +21,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.It
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.Mth;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -31,6 +32,7 @@ import io.github.smajloslovakian.smoothscroll.Globals;
 import io.github.smajloslovakian.smoothscroll.SmoothSc;
 import io.github.smajloslovakian.smoothscroll.cfg.SmScCfg;
 import io.github.smajloslovakian.smoothscroll.duck.CreativeModeInventoryScreenDuck;
+import io.github.smajloslovakian.smoothscroll.duck.GuiGraphicsExtractorDuck;
 
 // TODO check compatibility with: item borders, flow
 
@@ -46,7 +48,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     @Shadow private static @Final SimpleContainer CONTAINER;
 
     @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
-    private void drawBackgroundWrap(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> operation/*TODO, @Local(name = "mouseY") int mouseY, @Local(name = "mouseX") int mouseX*/) {
+    private void drawBackgroundWrap(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> operation) {
         var ix = x + 8;
         var iy = y + 17;
         var iu = u + 8;
@@ -83,10 +85,10 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         float rowCount = calculateRowCount();
         if (rowCount != 0) {
-            /*TODO if (mouseY - y > 60 && smoothScrollOffs != 0) {
+            if (graphics.mouseY() - y > 60 && smoothScrollOffs != 0) {
                 rowOffset = 1;
             }
-            else*/ {
+            else {
                 rowOffset = 0;
             }
             rowCount = rowOffset / rowCount;
@@ -101,7 +103,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         // ixiy 150, 80
         // ixxiyy 311, 169
 
-        //TODO mouseInBounds = mouseX >= ix && mouseX < ix + iwidth && mouseY >= iy && mouseY < iy + iheight;
+        mouseInBounds = graphics.mouseX() >= ix && graphics.mouseX() < ix + iwidth && graphics.mouseY() >= iy && graphics.mouseY() < iy + iheight;
 
         var yOffset = -(scrollOffsToPixels(smoothScrollOffs) % (slotSize * 5));
 
@@ -150,27 +152,6 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         graphics.disableScissor();
     }
 
-    @Unique private int scrollItemCount = 45;
-    @Unique private int itemCounter = scrollItemCount;
-    @Override
-    protected void extractSlots(GuiGraphicsExtractor graphics) {
-        if (selectedTab.canScroll()) {
-            itemCounter = 0;
-            enMask(graphics);
-        }
-        super.extractSlots(graphics);
-    }
-
-    /*@Override TODO
-    protected void extractSlot(GuiGraphicsExtractor graphics, Slot slot) {
-        super.extractSlot(graphics, slot);
-
-        itemCounter++;
-        if (itemCounter == scrollItemCount) {
-            deMask(graphics);
-        }
-    }/* */
-
     @Unique private boolean superScrolled = false;
     @WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;mouseScrolled(DDDD)Z"))
     private boolean superMouseScrolledWrap(@Coerce Object instance, double x, double y, double scrollX, double scrollY, Operation<Boolean> original) {
@@ -200,11 +181,14 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         return ret;
     }
-    /*@Override TODO
-    public void extractContents(final GuiGraphicsExtractor graphics, final int mouseX, final int mouseY, final float a) {
+    @Override
+    public void extractContents(final GuiGraphicsExtractor graphics) {
         var offset = mouseInBounds ? - Math.round(getDrawOffset()) : 0;
-        super.extractContents(graphics, mouseX, mouseY + offset, a);
-    }/* */
+        var gDuck = (GuiGraphicsExtractorDuck) graphics;
+        gDuck.pushMousePos(graphics.mouseX(), graphics.mouseY() + offset);
+        super.extractContents(graphics);
+        gDuck.popMousePos();
+    }
     @WrapMethod(method = "mouseClicked")
     public boolean mouseClickedWrap(MouseButtonEvent event, boolean doubleClick, Operation<Boolean> operation) {
         var offset = mouseInBounds ? - Math.round(getDrawOffset()) : 0;
@@ -227,8 +211,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     //@WrapOperation(method = "mouseScrolled", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/inventory/CreativeModeInventoryScreen/ItemPickerMenu;scrollTo(F)V"))
     //private void dontScrollTo(ItemPickerMenu itemPickerMenu, float scrollOffs, Operation<Void> operation) {}
 
+    @Override
     @Unique
-    private float getDrawOffset() {
+    public float getDrawOffset() {
         if (!selectedTab.canScroll()) {
             return 0;
         }
@@ -248,7 +233,8 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     }
     @Override
     public void enMask(GuiGraphicsExtractor graphics) {
-        graphics.enableScissor(8, 18, 170, 106);
+        //graphics.enableScissor(8, 18, 170, 106);
+        graphics.enableScissor(graphics.guiWidth() / 2 - 90, graphics.guiHeight() / 2 - 50, graphics.guiWidth() / 2 + 72, graphics.guiHeight() / 2 + 38);
         graphics.pose().pushMatrix();
         graphics.pose().translate(0, getDrawOffset());
     }
@@ -256,8 +242,11 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
     public void deMask(GuiGraphicsExtractor graphics) {
         graphics.pose().popMatrix();
 
-        //graphics.fill(0, 0, 10000, 10000, ARGB.color(50, 255, 0, 255));
+        if (SmScCfg.enableMaskDebug) {
+            graphics.fill(0, 0, 10000, 10000, ARGB.color(50, 255, 0, 255));
+        }
         graphics.disableScissor();
+            SmoothSc.debugTextDraw(graphics, "" + graphics.mouseX() + ", " + graphics.mouseY(), graphics.mouseX(), graphics.mouseY());
     }
     @Override
     public boolean isMouseInbounds() {
