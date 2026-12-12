@@ -24,7 +24,8 @@
 		"Miscellaneous.MinecraftClientMixin",
 		"Miscellaneous.RenderPassMixin",
 		"Miscellaneous.SDLEventHandlerMixin",
-		"Miscellaneous.RenderSystemMixin"
+		"Miscellaneous.RenderSystemMixin",
+		"Miscellaneous.GuiGraphicsExtractorMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

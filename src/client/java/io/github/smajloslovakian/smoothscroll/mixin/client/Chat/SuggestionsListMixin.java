@@ -3,6 +3,7 @@ package io.github.smajloslovakian.smoothscroll.mixin.client.Chat;
 import java.util.List;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.CommandSuggestions.SuggestionsList;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.util.ARGB;
 import org.spongepowered.asm.mixin.Final;
@@ -25,6 +26,7 @@ import com.mojang.brigadier.Message;
 import io.github.smajloslovakian.smoothscroll.Globals;
 import io.github.smajloslovakian.smoothscroll.SmoothSc;
 import io.github.smajloslovakian.smoothscroll.cfg.SmScCfg;
+import io.github.smajloslovakian.smoothscroll.duck.GuiGraphicsExtractorDuck;
 
 @Mixin(SuggestionsList.class)
 public class SuggestionsListMixin {
@@ -39,7 +41,7 @@ public class SuggestionsListMixin {
     @Unique private boolean translated = false;
 
     @WrapMethod(method = "extractRenderState")
-    private void extractRenderStateWrap(GuiGraphicsExtractor graphics, int mouseX, int mouseY, Operation<Void> operation) {
+    private void extractRenderStateWrap(GuiGraphicsExtractor graphics, Operation<Void> operation) {
 
         smoothScrollPos = (smoothScrollPos - targetScrollPos) * (float) Math.pow(SmScCfg.suggestionWindowSmoothness, SmoothSc.getLastFrameDuration()) + targetScrollPos;
 
@@ -49,13 +51,17 @@ public class SuggestionsListMixin {
 
         offset = (int) Math.floor(smoothScrollPos);
 
-        operation.call(graphics, rect.contains(mouseX, mouseY) ? mouseX : -1, (int) Math.floor(mouseY - getDrawOffset()));
+        var gduck = (GuiGraphicsExtractorDuck)graphics;
+        gduck.pushMousePos(rect.contains(graphics.mouseX(), graphics.mouseY()) ? graphics.mouseX() : -1, (int) Math.floor(graphics.mouseY() - getDrawOffset()));
         
+        operation.call(graphics);
+
+        gduck.popMousePos();
         tryUntranslate(graphics);
     }
 
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE", target = "Ljava/util/List;get(I)Ljava/lang/Object;", ordinal = 0))
-    private void translate(GuiGraphicsExtractor graphics, int mouseX, int mouseY, CallbackInfo ci) {
+    private void translate(GuiGraphicsExtractor graphics, CallbackInfo ci) {
         if (translated) return;
         graphics.enableScissor(0, rect.getY(), graphics.guiWidth(), rect.getY() + rect.getHeight());
         graphics.pose().pushMatrix();
@@ -127,18 +133,18 @@ public class SuggestionsListMixin {
     }
 
     @WrapMethod(method = "mouseClicked")
-    public boolean mouseClickedWrap(int x, int y, Operation<Boolean> operation) {
-        if (!rect.contains(x, y)) {
+    public boolean mouseClickedWrap(MouseButtonEvent event, Operation<Boolean> operation) {
+        if (!rect.contains((int)event.x(), (int)event.y())) {
             return false;
         }
-        return operation.call(x, y - Math.round(getDrawOffset()));
+        return operation.call((int)event.x(), (int)event.y() - Math.round(getDrawOffset()));
     }
     @Redirect(method = "mouseClicked", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Rect2i;contains(II)Z"))
     public boolean mouseClickedRedirectCondition(Rect2i rect, int x, int y) {
         return true;
     }
 
-    @ModifyVariable(method = "extractRenderState", at = @At("STORE"), ordinal = 2)
+    @ModifyVariable(method = "extractRenderState", at = @At("STORE"), ordinal = 0)
     private int addLineUnder(int limit) {
         if (getDrawOffset() == 0) return limit;
         return limit + 1;
