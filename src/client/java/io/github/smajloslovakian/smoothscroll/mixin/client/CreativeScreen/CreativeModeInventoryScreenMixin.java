@@ -246,7 +246,9 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
             graphics.fill(0, 0, 10000, 10000, ARGB.color(50, 255, 0, 255));
         }
         graphics.disableScissor();
+        if (SmScCfg.enableMaskDebug) {
             SmoothSc.debugTextDraw(graphics, "" + graphics.mouseX() + ", " + graphics.mouseY(), graphics.mouseX(), graphics.mouseY());
+        }
     }
     @Override
     public boolean isMouseInbounds() {
