@@ -160,11 +160,12 @@ public class ChatComponentMixin implements ChatComponentDuck {
     }
     
     @WrapMethod(method = "scrollChat")
-    private void scrollWrap(int dir, Operation<Void> operation) {
-        // this disables the vanilla scrolling but still clamps the values
-        // the method gets called in addMessageToDisplayQueue, but we replace that behaviour in onNewMessage, so that doesn't matter
-        // mod compatibility hopefully doesn't hinder
-        operation.call(0);
+    private void scrollWrap(int lines, Operation<Void> operation) {
+        if (lines == 0) {
+            operation.call(0);
+        } else {
+            floatyScroll(lines);
+        }
     }
     
     @Override
@@ -179,20 +180,20 @@ public class ChatComponentMixin implements ChatComponentDuck {
         }
     }
     @Unique
-    private double clampScroll(double clamping) {
-        chatScrollbarPos = (int) Math.ceil(clamping);
+    private double clampScroll(double toClamp) {
+        chatScrollbarPos = (int) Math.ceil(toClamp);
 
         // we'll only use the clamp from the call
         scrollChat(0);
 
-        if (clamping > chatScrollbarPos) {
-            clamping = chatScrollbarPos;
+        if (toClamp > chatScrollbarPos) {
+            toClamp = chatScrollbarPos;
         }
-        if (clamping < 0) {
-            clamping = 0;
+        if (toClamp < 0) {
+            toClamp = 0;
         }
 
-        return clamping;
+        return toClamp;
     }
     
     @ModifyVariable(method = "forEachLine", at = @At(value = "STORE"), name = "alpha")
@@ -200,6 +201,9 @@ public class ChatComponentMixin implements ChatComponentDuck {
         if (SmScCfg.chatOpeningSmoothness == 0) return alpha;
         return 1;
     }
+
+    @WrapOperation(method = "addMessageToDisplayQueue", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/components/ChatComponent;scrollChat(I)V"))
+    private void dontScrollOnNewMessage(ChatComponent chatComponent, int dir, Operation<Void> operation) {}
 
     @ModifyVariable(method = "addMessageToDisplayQueue", at = @At("STORE"), name = "lines")
     private List<FormattedCharSequence> onNewMessage(List<FormattedCharSequence> lines) {
@@ -209,7 +213,6 @@ public class ChatComponentMixin implements ChatComponentDuck {
             targetScrollPos = clampScroll(targetScrollPos);
         }
         smoothScrollPos += lines.size();
-        scrollChat(0);
         return lines;
     }
 
