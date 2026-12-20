@@ -137,12 +137,13 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         var currRow = (int)(double)(smoothScrollOffs * calculateRowCount());
         var fromIndex = (currRow + 5 - rowOffset * 5) * 9;
         for (int i = fromIndex; i >= 0 && i < menu.items.size() && i < fromIndex + 9; i++) {
-            // TODO slot-based rendering of items may be more accurate
-            //var tempSlot = new Slot(CONTAINER, 0, 9 + i % 9 * 18, 0);;
             ItemStack item = menu.items.get(i);
-            //tempSlot.set(item);
-            //extractSlot(graphics, tempSlot, mouseX, mouseY);
-            graphics.item(item, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize);
+            //graphics.item(item, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize);
+
+            var tempContainer = new SimpleContainer(item);
+            var tempSlot = new Slot(tempContainer, 0, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize);
+            tempSlot.set(item);
+            extractSlot(graphics, tempSlot, mouseX, mouseY);
         }
         graphics.pose().popMatrix();
 
