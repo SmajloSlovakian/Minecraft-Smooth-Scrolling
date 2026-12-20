@@ -137,7 +137,8 @@ public class SuggestionsListMixin {
         if (!rect.contains((int)event.x(), (int)event.y())) {
             return false;
         }
-        return operation.call((int)event.x(), (int)event.y() - Math.round(getDrawOffset()));
+        var modified = new MouseButtonEvent(event.x(), event.y() - getDrawOffset(), event.buttonInfo());
+        return operation.call(modified);
     }
     @Redirect(method = "mouseClicked", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/Rect2i;contains(II)Z"))
     public boolean mouseClickedRedirectCondition(Rect2i rect, int x, int y) {
