@@ -15,6 +15,7 @@ import com.llamalad7.mixinextras.sugar.Local;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.components.inventory.SlotWidget;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
@@ -26,6 +27,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.inventory.Slot.Section;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import io.github.smajloslovakian.smoothscroll.Globals;
@@ -139,12 +141,15 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         var currRow = (int)(double)(smoothScrollOffs * calculateRowCount());
         var fromIndex = (currRow + 5 - rowOffset * 5) * 9;
         for (int i = fromIndex; i >= 0 && i < menu.items.size() && i < fromIndex + 9; i++) {
-            // TODO slot-based rendering of items may be more accurate
-            //var tempSlot = new Slot(CONTAINER, 0, 9 + i % 9 * 18, 0);;
             ItemStack item = menu.items.get(i);
-            //tempSlot.set(item);
-            //extractSlot(graphics, tempSlot, mouseX, mouseY);
-            graphics.item(item, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize);
+            //graphics.item(item, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize);
+
+            var tempContainer = new SimpleContainer(item);
+            var tempSlot = new Slot(tempContainer, 0, 0, 0, null);
+            tempSlot.set(item);
+            var tempSlotWidget = new SlotWidget(tempSlot, minecraft, 0, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize, null);
+            tempSlotWidget.active = false;
+            tempSlotWidget.extractRenderState(graphics);
         }
         graphics.pose().popMatrix();
 
