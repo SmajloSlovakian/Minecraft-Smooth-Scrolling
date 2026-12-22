@@ -86,6 +86,7 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
         smoothScrollOffs = (smoothScrollOffs - scrollOffs) * (float) Math.pow(SmScCfg.creativeScreenSmoothness, SmoothSc.getLastFrameDuration()) + scrollOffs;
 
         float rowCount = calculateRowCount();
+        float menuScrollOffset = 0;
         if (rowCount != 0) {
             if (graphics.mouseY() - y > 60 && smoothScrollOffs != 0) {
                 rowOffset = 1;
@@ -93,9 +94,10 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
             else {
                 rowOffset = 0;
             }
-            rowCount = rowOffset / rowCount;
+            menuScrollOffset = rowOffset / rowCount;
         }
-        menu.scrollTo(smoothScrollOffs + rowCount);
+        // no effect because of later scroll usage
+        //menu.scrollTo(smoothScrollOffs + menuScrollOffset);
         
         // background rendering
         //graphics.fill(x, y, x+1, y+1, ARGB.color(255, 0, 255, 255));
@@ -138,23 +140,21 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
         graphics.pose().pushMatrix();
         graphics.pose().translate(0, getDrawOffset());
-        var currRow = (int)(double)(smoothScrollOffs * calculateRowCount());
-        var fromIndex = (currRow + 5 - rowOffset * 5) * 9;
-        for (int i = fromIndex; i >= 0 && i < menu.items.size() && i < fromIndex + 9; i++) {
-            ItemStack item = menu.items.get(i);
-            //graphics.item(item, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize);
 
-            var tempContainer = new SimpleContainer(item);
-            var tempSlot = new Slot(tempContainer, 0, 0, 0, null);
-            tempSlot.set(item);
-            var tempSlotWidget = new SlotWidget(tempSlot, minecraft, 0, x + 9 + i % 9 * slotSize, y + 6 * slotSize - rowOffset * 6 * slotSize, null);
+        menu.scrollTo(smoothScrollOffs + 1 / rowCount * (rowOffset == 0 ? 5 : 0));
+        // the first row of items is now consisting of the fake items to render
+
+        for (int i = 0; i < 9; i++) {
+            var tempSlotWidget = new SlotWidget(menu.slots.get(i), minecraft, 0, x, y + 5 * slotSize - rowOffset * 6 * slotSize, null);
             tempSlotWidget.active = false;
             tempSlotWidget.extractRenderState(graphics);
         }
-        graphics.pose().popMatrix();
 
+        graphics.pose().popMatrix();
         //graphics.fill(x, y, x+1000, y+1000, ARGB.color(50, 255, 255, 0));
         graphics.disableScissor();
+
+        menu.scrollTo(smoothScrollOffs + menuScrollOffset);
     }
 
     @Unique private boolean superScrolled = false;
