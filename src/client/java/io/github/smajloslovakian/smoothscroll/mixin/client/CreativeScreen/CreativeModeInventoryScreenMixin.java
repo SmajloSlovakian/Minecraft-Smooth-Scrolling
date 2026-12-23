@@ -51,6 +51,12 @@ public abstract class CreativeModeInventoryScreenMixin extends AbstractContainer
 
     @WrapOperation(method = "extractBackground", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;blit(Lnet/minecraft/client/gui/GuiPipeline;Lnet/minecraft/resources/Identifier;IIFFIIII)V"))
     private void drawBackgroundWrap(GuiGraphicsExtractor graphics, GuiPipeline renderPipeline, Identifier texture, int x, int y, float u, float v, int width, int height, int textureWidth, int textureHeight, Operation<Void> operation) {
+        
+        if (!isSelectedTabScrollable()) {
+            operation.call(graphics, renderPipeline, texture, x, y, u, v, width, height, textureWidth, textureHeight);
+            return;
+        }
+
         var ix = x + 8;
         var iy = y + 17;
         var iu = u + 8;
